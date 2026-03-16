@@ -1,0 +1,12 @@
+model_list:
+  - model_name: my-local-model # This is the alias your app will use when calling the API
+    litellm_params:
+      # The 'openai/' prefix tells LiteLLM to treat the endpoint as an OpenAI-compatible API
+      model: openai/Qwen/Qwen2.5-Coder-1.5B-Instruct 
+      # Because they are on the same Docker network, LiteLLM can talk to vLLM using the service name 'vllm'
+      api_base: http://vllm:8000/v1
+      # vLLM doesn't strictly require an API key by default, but LiteLLM expects one to be set
+      api_key: "sk-local-dummy-key" 
+
+general_settings:
+  master_key: "sk-my-secure-litellm-key" # Your frontend/app will use this key to authenticate with LiteLLM

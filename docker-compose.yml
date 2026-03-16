@@ -1,0 +1,45 @@
+services:
+  # 1. Inference
+  vllm:
+    image: vllm/vllm-openai:latest
+    container_name: vllm_engine
+    runtime: nvidia
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    ports:
+      - "8000:8000"
+    volumes:
+      - ~/.cache/huggingface:/root/.cache/huggingface
+    command: --model Qwen/Qwen2.5-Coder-1.5B-Instruct --max-model-len 2048 --enforce-eager --max-num-seqs 16 --enable-auto-tool-choice --tool-call-parser qwen3_coder
+
+  # 2. API Gateway
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    container_name: litellm_router
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./litellm_config.yaml:/app/config.yaml
+    command: --config /app/config.yaml
+    depends_on:
+      - vllm
+
+  # 3. MCP Server to get time
+  mcp-time:
+    image: python:3.11-slim
+    container_name: mcp_time_server
+    ports:
+      - "3001:3001"
+    volumes:
+      # Mounts your local python script into the container
+      - ./time_server.py:/app/time_server.py
+    working_dir: /app
+    # Installs the MCP SDK and runs your server
+    command: >
+      bash -c "pip install mcp && python time_server.py"
